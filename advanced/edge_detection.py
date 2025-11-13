@@ -1,7 +1,7 @@
 # advanced/edge_detection.py
 import cv2
 import numpy as np
-from utils.file_utils import save_image
+from utils.file_handler import save_image
 
 def detect_edges(gray):
     """Detect edges using Sobel, Canny, and sharpening."""

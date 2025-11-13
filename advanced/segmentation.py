@@ -1,6 +1,6 @@
 # advanced/segmentation.py
 import cv2
-from utils.file_utils import save_image
+from utils.file_handler import save_image
 
 def segment_image(gray):
     """Apply global and Otsu thresholding segmentation."""
