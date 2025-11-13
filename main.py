@@ -1,24 +1,72 @@
 # main.py
-from utils.file_utils import load_image
-from core.basic_operations import image_info, color_conversions, histogram_analysis, geometric_transformations
-from advanced.noise_reduction import apply_filters
-from advanced.edge_detection import detect_edges
-from advanced.segmentation import segment_image
+import tkinter as tk
+import customtkinter as ctk
+from utils.file_handler import FileHandler
+from core import basic_operations, histogram_and_transform
+from advanced import noise_reduction, edge_detection, morphology, segmentation
+from ui_components.main_ui import MainUI
+from ui_components.custom_buttons import ActionButton
 
-# Load image
-image = load_image("assets/sample_xray.jpg")
+def add_basic_tab(sidebar, file_handler):
+    tab = tk.Frame(sidebar)
+    sidebar.add(tab, text="Basics")
+    # Basic operation buttons
+    btn_rotate = ActionButton(tab, text="Rotate 15°", command=lambda: basic_operations.rotate(file_handler, angle=15))
+    btn_rotate.pack(pady=6, padx=10)
+    btn_scale = ActionButton(tab, text="Scale 1.2x", command=lambda: basic_operations.scale(file_handler, fx=1.2, fy=1.2))
+    btn_scale.pack(pady=6, padx=10)
+    btn_translate = ActionButton(tab, text="Translate", command=lambda: basic_operations.translate(file_handler, tx=30, ty=50))
+    btn_translate.pack(pady=6, padx=10)
+    btn_crop = ActionButton(tab, text="Crop", command=lambda: basic_operations.crop(file_handler))
+    btn_crop.pack(pady=6, padx=10)
+    btn_gray = ActionButton(tab, text="To Grayscale", command=lambda: basic_operations.to_grayscale(file_handler))
+    btn_gray.pack(pady=6, padx=10)
+    btn_hsv = ActionButton(tab, text="To HSV", command=lambda: basic_operations.to_hsv(file_handler))
+    btn_hsv.pack(pady=6, padx=10)
+    btn_binary = ActionButton(tab, text="To Binary", command=lambda: basic_operations.to_binary(file_handler, thresh=127))
+    btn_binary.pack(pady=6, padx=10)
 
-# Part A - Basic Operations
-print("\n--- BASIC OPERATIONS ---")
-image_info(image)
-gray, hsv, binary = color_conversions(image)
-equalized = histogram_analysis(gray)
-geometric_transformations(image)
+def add_enhance_tab(sidebar, file_handler):
+    tab = tk.Frame(sidebar)
+    sidebar.add(tab, text="Enhance/Filters")
+    # Noise reduction
+    ActionButton(tab, text="Gaussian Blur", command=lambda: noise_reduction.gaussian_blur(file_handler)).pack(pady=6)
+    ActionButton(tab, text="Median Filter", command=lambda: noise_reduction.median_filter(file_handler)).pack(pady=6)
+    ActionButton(tab, text="Average Filter", command=lambda: noise_reduction.average_filter(file_handler)).pack(pady=6)
+    # Edges&sharpen
+    ActionButton(tab, text="Sobel Edges", command=lambda: edge_detection.sobel_edges(file_handler)).pack(pady=6)
+    ActionButton(tab, text="Laplacian Edges", command=lambda: edge_detection.laplacian_edges(file_handler)).pack(pady=6)
+    ActionButton(tab, text="Canny Edges", command=lambda: edge_detection.canny_edges(file_handler)).pack(pady=6)
+    ActionButton(tab, text="Sharpen", command=lambda: edge_detection.sharpen(file_handler)).pack(pady=6)
+    # Histogram
+    ActionButton(tab, text="Histogram Equalization", command=lambda: histogram_and_transform.histogram_equalization(file_handler)).pack(pady=6)
+    ActionButton(tab, text="Save Histograms", command=lambda: histogram_and_transform.save_histograms(file_handler)).pack(pady=6)
 
-# Part B - Advanced Operations
-print("\n--- ADVANCED OPERATIONS ---")
-gaussian, median, average = apply_filters(gray)
-sobel, canny, sharpened = detect_edges(gray)
-th_global, th_otsu = segment_image(gray)
+def add_segment_tab(sidebar, file_handler):
+    tab = tk.Frame(sidebar)
+    sidebar.add(tab, text="Segmentation")
+    ActionButton(tab, text="Global Threshold", command=lambda: segmentation.threshold_global(file_handler)).pack(pady=6)
+    ActionButton(tab, text="Otsu Threshold", command=lambda: segmentation.threshold_otsu(file_handler)).pack(pady=6)
+    ActionButton(tab, text="Watershed", command=lambda: segmentation.watershed_segmentation(file_handler)).pack(pady=6)
+    ActionButton(tab, text="Region Growing", command=lambda: segmentation.region_growing(file_handler)).pack(pady=6)
+    # Morphology group
+    ActionButton(tab, text="Erode", command=lambda: morphology.erode(file_handler)).pack(pady=6)
+    ActionButton(tab, text="Dilate", command=lambda: morphology.dilate(file_handler)).pack(pady=6)
+    ActionButton(tab, text="Opening", command=lambda: morphology.opening(file_handler)).pack(pady=6)
+    ActionButton(tab, text="Closing", command=lambda: morphology.closing(file_handler)).pack(pady=6)
 
-print("\n✅ All processing complete! Check the 'results' folder for outputs.")
+if __name__ == "__main__":
+    ctk.set_appearance_mode("System")
+    ctk.set_default_color_theme("blue")
+
+    root = tk.Tk()
+    root.withdraw()  # temporarily hide while building
+    file_handler = FileHandler()
+    root.deiconify()
+    # build UI
+    main_ui = MainUI(root, file_handler)
+    add_basic_tab(main_ui.sidebar, file_handler)
+    add_enhance_tab(main_ui.sidebar, file_handler)
+    add_segment_tab(main_ui.sidebar, file_handler)
+
+    root.mainloop()
