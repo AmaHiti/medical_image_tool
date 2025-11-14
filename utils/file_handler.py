@@ -1,8 +1,9 @@
 # utils/file_handler.py
 import os
+import sys
 import cv2
-from tkinter import filedialog
 from PIL import Image, ImageTk
+from PyQt5.QtWidgets import QApplication, QFileDialog
 
 class FileHandler:
     def __init__(self):
@@ -15,10 +16,18 @@ class FileHandler:
         self.redo_stack = []
 
     def upload_image(self):
-        file_path = filedialog.askopenfilename(
-            title="Select image",
-            filetypes=[("Image files", "*.jpg;*.jpeg;*.png;*.bmp;*.tif;*.tiff")]
+        # Create minimal QApplication if not already existing
+        app = QApplication.instance()
+        if app is None:
+            app = QApplication(sys.argv)
+
+        file_path, _ = QFileDialog.getOpenFileName(
+            None,
+            "Select image",
+            "",
+            "Image files (*.jpg *.jpeg *.png *.bmp *.tif *.tiff)"
         )
+
         if file_path:
             img = cv2.imread(file_path)
             if img is None:
@@ -64,18 +73,28 @@ class FileHandler:
         if self.processed_img is None:
             print("No image to save.")
             return
+
+        # Create minimal QApplication if not already existing
+        app = QApplication.instance()
+        if app is None:
+            app = QApplication(sys.argv)
+
         # Suggest results folder
         if not os.path.exists("results"):
             os.makedirs("results")
         default = os.path.join("results", "processed.jpg")
-        file_path = filedialog.asksaveasfilename(defaultextension=".jpg", initialfile=default)
+
+        file_path, _ = QFileDialog.getSaveFileName(
+            None,
+            "Save Image",
+            default,
+            "JPEG Image (*.jpg);;PNG Image (*.png);;BMP Image (*.bmp);;TIFF Image (*.tif *.tiff)"
+        )
+
         if file_path:
-            # If image is RGB-like, convert back to BGR for cv2.imwrite
             img_to_save = self.processed_img
-            # If image is RGB (we used BGR in code), ensure correct color order
-            # assume internal processed_img is BGR or gray
+            # Convert BGR to RGB if needed
             if len(img_to_save.shape) == 3 and img_to_save.shape[2] == 3:
-                # ensure BGR
                 img_to_save = cv2.cvtColor(img_to_save, cv2.COLOR_BGR2RGB) if False else img_to_save
             cv2.imwrite(file_path, img_to_save)
             print("Image saved to", file_path)
