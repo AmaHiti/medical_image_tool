@@ -19,6 +19,7 @@ class FileHandler:
 
         # UI element for metadata display (tk.Label or CTkLabel)
         self.metadata_label = None
+        self.status_bar = None  # For automatic updates
 
     # ----------------------------------------------------
     #            LOAD IMAGE USING PyQt DIALOG
@@ -54,6 +55,7 @@ class FileHandler:
         self.display_image(self.processed_img, self.img_canvas2)
 
         self.update_metadata(file_path, img)
+        self.update_status("Image loaded")
 
         print("Loaded:", file_path)
 
@@ -68,11 +70,9 @@ class FileHandler:
             h, w = img.shape[:2]
             ch = 1 if len(img.shape) == 2 else img.shape[2]
             size_kb = os.path.getsize(file_path) / 1024
-            
             bits_per_channel = img.dtype.itemsize * 8
 
-
-            # Basic modality detection from filename (optional)
+            # Basic modality detection from filename
             modality = "Unknown"
             fname_lower = os.path.basename(file_path).lower()
             if "xray" in fname_lower:
@@ -83,15 +83,14 @@ class FileHandler:
                 modality = "CT"
 
             msg = (
-                f"File: {os.path.basename(file_path)}\n"
-                f"Modality: {modality}\n"
-                f"Resolution: {w} x {h}\n"
-                f"Channels: {ch}\n"
-                f"Color depth: {bits_per_channel}-bit\n"
+                f"File: {os.path.basename(file_path)} | "
+                f"Modality: {modality} | "
+                f"Resolution: {w}x{h} | "
+                f"Channels: {ch} | "
+                f"Depth: {bits_per_channel}-bit | "
                 f"Size: {size_kb:.1f} KB"
             )
 
-            # Works for both tk.Label and CTkLabel
             try:
                 self.metadata_label.configure(text=msg)
             except:
@@ -99,6 +98,16 @@ class FileHandler:
 
         except Exception as e:
             print("Metadata update failed:", e)
+
+    # ----------------------------------------------------
+    #            UPDATE STATUS BAR
+    # ----------------------------------------------------
+    def update_status(self, message):
+        if self.status_bar is not None:
+            try:
+                self.status_bar.config(text=f"Last Operation: {message}")
+            except:
+                self.status_bar.configure(text=f"Last Operation: {message}")
 
     # ----------------------------------------------------
     #                 DELETE IMAGE
@@ -122,6 +131,8 @@ class FileHandler:
             except:
                 self.metadata_label.config(text="No image loaded")
 
+        self.update_status("Image deleted")
+
     # ----------------------------------------------------
     #            DISPLAY IMAGE ON Tkinter CANVAS
     # ----------------------------------------------------
@@ -137,7 +148,6 @@ class FileHandler:
 
         img_pil = Image.fromarray(rgb)
 
-        # Safe canvas dimensions (Mac sometimes returns 0)
         try:
             w = canvas.winfo_width()
             h = canvas.winfo_height()
@@ -152,7 +162,7 @@ class FileHandler:
         try:
             canvas.delete("all")
             canvas.create_image(0, 0, anchor="nw", image=img_tk)
-            canvas.image = img_tk  # prevent garbage collection
+            canvas.image = img_tk
         except:
             pass
 
@@ -186,15 +196,12 @@ class FileHandler:
         img = self.processed_img
 
         try:
-            # grayscale — write directly
-            if len(img.shape) == 2:
-                cv2.imwrite(file_path, img)
-            else:
-                cv2.imwrite(file_path, img)
-
+            cv2.imwrite(file_path, img)
             print("Saved:", file_path)
+            self.update_status(f"Saved: {os.path.basename(file_path)}")
         except Exception as e:
             print("Save failed:", e)
+            self.update_status("Save failed")
 
     # ----------------------------------------------------
     #                   UNDO / REDO
@@ -211,6 +218,7 @@ class FileHandler:
         self.processed_img = self.undo_stack.pop()
         self.display_image(self.processed_img, self.img_canvas2)
         self.update_metadata(self.img_path, self.processed_img)
+        self.update_status("Undo")
 
     def redo_action(self):
         if not self.redo_stack:
@@ -219,3 +227,4 @@ class FileHandler:
         self.processed_img = self.redo_stack.pop()
         self.display_image(self.processed_img, self.img_canvas2)
         self.update_metadata(self.img_path, self.processed_img)
+        self.update_status("Redo")

@@ -6,9 +6,7 @@ import customtkinter as ctk
 from .custom_buttons import CustomButtonMain, SmallButton
 
 class ScrollableTab(tk.Frame):
-    """
-    Scrollable frame for individual sidebar tabs.
-    """
+    """ Scrollable frame for sidebar tabs """
     def __init__(self, parent, bg="#2c2c2c", *args, **kwargs):
         super().__init__(parent, *args, **kwargs)
         self.canvas = tk.Canvas(self, bg=bg, highlightthickness=0)
@@ -25,8 +23,6 @@ class ScrollableTab(tk.Frame):
 
         self.canvas.pack(side="left", fill="both", expand=True)
         self.scrollbar.pack(side="right", fill="y")
-
-        # Scroll with mouse wheel
         self.canvas.bind_all("<MouseWheel>", self._on_mousewheel)
 
     def _on_mousewheel(self, event):
@@ -39,11 +35,13 @@ class MainUI:
 
         self.root.title("Medical Image Tool – Radiology Suite")
         self.root.geometry("1200x800")
-        self.root.configure(bg="#1c1c1c")  # Dark theme
+        self.root.configure(bg="#1c1c1c")
 
         # Keyboard shortcuts
         self.root.bind("<Control-o>", lambda e: self.file_handler.upload_image())
         self.root.bind("<Control-s>", lambda e: self.file_handler.save_image())
+        self.root.bind("<Control-z>", lambda e: self.file_handler.undo_action())
+        self.root.bind("<Control-y>", lambda e: self.file_handler.redo_action())
 
         self.setup_ui()
 
@@ -60,24 +58,20 @@ class MainUI:
         # ---------------- LEFT SIDEBAR ----------------
         sidebar = tk.Frame(self.root, bg="#1c1c1c")
         sidebar.pack(side=tk.LEFT, fill="y", padx=8, pady=8)
-
         self.sidebar_notebook = ttk.Notebook(sidebar)
         self.sidebar_notebook.pack(fill="both", expand=True)
-
-        self.sidebar = self.sidebar_notebook  # Keep for main.py
+        self.sidebar = self.sidebar_notebook
 
         # ---------------- IMAGE DISPLAY AREA ----------------
         img_frame = tk.Frame(self.root, bg="black")
         img_frame.pack(side=tk.TOP, fill="both", expand=True, padx=8, pady=8)
-
         img_frame.rowconfigure(0, weight=1)
         img_frame.columnconfigure(0, weight=1)
         img_frame.columnconfigure(1, weight=1)
 
-        self.file_handler.img_canvas1 = tk.Canvas(img_frame, bg="black", bd=1, highlightthickness=1)
+        self.file_handler.img_canvas1 = tk.Canvas(img_frame, bg="white", bd=1, highlightthickness=1)
         self.file_handler.img_canvas1.grid(row=0, column=0, sticky="nsew", padx=5, pady=5)
-
-        self.file_handler.img_canvas2 = tk.Canvas(img_frame, bg="black", bd=1, highlightthickness=1)
+        self.file_handler.img_canvas2 = tk.Canvas(img_frame, bg="white", bd=1, highlightthickness=1)
         self.file_handler.img_canvas2.grid(row=0, column=1, sticky="nsew", padx=5, pady=5)
 
         # ---------------- METADATA PANEL ----------------
@@ -89,3 +83,8 @@ class MainUI:
         # ---------------- OVERLAY HISTOGRAM PANEL ----------------
         self.hist_frame = tk.Frame(self.root, bg="#444444", bd=1, relief="sunken")
         self.hist_frame.pack(side=tk.TOP, fill="x", padx=8, pady=8)
+
+        # ---------------- STATUS BAR ----------------
+        self.status_bar = tk.Label(self.root, text="Ready", bd=1, relief="sunken", anchor="w", bg="#222222", fg="white")
+        self.status_bar.pack(side="bottom", fill="x")
+        self.file_handler.status_bar = self.status_bar  # Link for automatic updates
