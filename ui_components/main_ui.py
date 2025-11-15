@@ -58,6 +58,12 @@ class MainUI:
         # ---------------- LEFT SIDEBAR ----------------
         sidebar = tk.Frame(self.root, bg="#1c1c1c")
         sidebar.pack(side=tk.LEFT, fill="y", padx=8, pady=8)
+
+        # ---- Top Topic Label ----
+        title_label = tk.Label(sidebar, text="MedVisPro",
+                               font=("Arial", 20, "bold"), bg="#1c1c1c", fg="white")
+        title_label.pack(pady=(0,10))
+
         self.sidebar_notebook = ttk.Notebook(sidebar)
         self.sidebar_notebook.pack(fill="both", expand=True)
         self.sidebar = self.sidebar_notebook
@@ -69,15 +75,22 @@ class MainUI:
         img_frame.columnconfigure(0, weight=1)
         img_frame.columnconfigure(1, weight=1)
 
+        # Image Canvases
         self.file_handler.img_canvas1 = tk.Canvas(img_frame, bg="white", bd=1, highlightthickness=1)
         self.file_handler.img_canvas1.grid(row=0, column=0, sticky="nsew", padx=5, pady=5)
         self.file_handler.img_canvas2 = tk.Canvas(img_frame, bg="white", bd=1, highlightthickness=1)
         self.file_handler.img_canvas2.grid(row=0, column=1, sticky="nsew", padx=5, pady=5)
 
+        # ---- Labels under Canvases ----
+        tk.Label(img_frame, text="Original", bg="black", fg="white").grid(row=1, column=0, pady=(2,8))
+        tk.Label(img_frame, text="Processed", bg="black", fg="white").grid(row=1, column=1, pady=(2,8))
+
         # ---------------- METADATA PANEL ----------------
         metadata_frame = tk.Frame(self.root, bg="#333333", bd=1, relief="sunken")
         metadata_frame.pack(side=tk.TOP, fill="x", padx=8, pady=(0,8))
-        self.file_handler.metadata_label = tk.Label(metadata_frame, text="No image loaded", anchor="w", justify="left", bg="#333333", fg="white")
+        self.file_handler.metadata_label = tk.Label(metadata_frame, text="No image loaded",
+                                                    anchor="w", justify="left",
+                                                    bg="#333333", fg="white")
         self.file_handler.metadata_label.pack(fill="x", padx=5, pady=5)
 
         # ---------------- OVERLAY HISTOGRAM PANEL ----------------
@@ -85,6 +98,7 @@ class MainUI:
         self.hist_frame.pack(side=tk.TOP, fill="x", padx=8, pady=8)
 
         # ---------------- STATUS BAR ----------------
-        self.status_bar = tk.Label(self.root, text="Ready", bd=1, relief="sunken", anchor="w", bg="#222222", fg="white")
+        self.status_bar = tk.Label(self.root, text="Ready", bd=1, relief="sunken",
+                                   anchor="w", bg="#222222", fg="white")
         self.status_bar.pack(side="bottom", fill="x")
         self.file_handler.status_bar = self.status_bar  # Link for automatic updates

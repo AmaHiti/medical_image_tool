@@ -7,6 +7,7 @@ from advanced import noise_reduction, edge_detection, morphology, segmentation
 import advanced.frequency_filters as fft
 from ui_components.main_ui import MainUI, ScrollableTab
 from ui_components.custom_buttons import ActionButton
+from ui_components.presets import apply_mri_preset, apply_xray_preset
 
 # ------------------- BASIC TAB -------------------
 def add_basic_tab(sidebar_notebook, file_handler):
@@ -24,7 +25,12 @@ def add_basic_tab(sidebar_notebook, file_handler):
     ]
 
     for text, cmd in buttons:
-        ActionButton(tab.scrollable_frame, text=text, command=lambda c=cmd, t=text: [c(), file_handler.update_status(t)]).pack(pady=6, anchor="center")
+        ActionButton(
+            tab.scrollable_frame, 
+            text=text, 
+            command=lambda c=cmd, t=text: [c(), file_handler.update_status(t)]
+        ).pack(pady=6, fill='x')
+
 
 # ------------------- ENHANCE / FILTER TAB -------------------
 def add_enhance_tab(sidebar_notebook, file_handler, hist_frame):
@@ -38,6 +44,8 @@ def add_enhance_tab(sidebar_notebook, file_handler, hist_frame):
             ("MRI Noise Reduction (Median)", lambda: noise_reduction.median_filter(file_handler, update_overlay=True, overlay_frame=hist_frame)),
             ("Averaging Filter", lambda: noise_reduction.average_filter(file_handler, update_overlay=True, overlay_frame=hist_frame)),
             ("Ultrasound Sharpen", lambda: edge_detection.sharpen(file_handler, update_overlay=True, overlay_frame=hist_frame)),
+            ("MRI Preset", lambda: apply_mri_preset(file_handler)),
+            ("X-ray Preset", lambda: apply_xray_preset(file_handler)),
         ]),
         ("Generic Operations", [
             ("Histogram Equalization", lambda: histogram_and_transform.histogram_equalization(file_handler)),
@@ -62,13 +70,20 @@ def add_enhance_tab(sidebar_notebook, file_handler, hist_frame):
         lbl = tk.Label(tab.scrollable_frame, text=section_name, font=("Arial", 10, "bold"), bg="#1c1c1c", fg="white")
         lbl.pack(pady=(10,2))
         for text, cmd in btns:
-            ActionButton(tab.scrollable_frame, text=text, command=lambda c=cmd, t=text: [c(), file_handler.update_status(t)]).pack(pady=6, anchor="center")
+            ActionButton(
+                tab.scrollable_frame, 
+                text=text, 
+                command=lambda c=cmd, t=text: [c(), file_handler.update_status(t)]
+            ).pack(pady=6, fill='x')
 
     tk.Label(tab.scrollable_frame, text="Apply Colormap (Grayscale)", font=("Arial", 10, "bold"), bg="#1c1c1c", fg="white").pack(pady=(10,2))
     colormap_var = tk.StringVar(value="Gray")
-    colormap_menu = tk.OptionMenu(tab.scrollable_frame, colormap_var, "Gray", "Bone", "Jet", "Hot",
-                                  command=lambda val: [histogram_and_transform.apply_colormap(file_handler, val), file_handler.update_status(f"Colormap: {val}")])
-    colormap_menu.pack(pady=6, anchor="center")
+    colormap_menu = tk.OptionMenu(
+        tab.scrollable_frame, colormap_var, "Gray", "Bone", "Jet", "Hot",
+        command=lambda val: [histogram_and_transform.apply_colormap(file_handler, val), file_handler.update_status(f"Colormap: {val}")]
+    )
+    colormap_menu.pack(pady=6, fill='x')
+
 
 # ------------------- SEGMENTATION TAB -------------------
 def add_segment_tab(sidebar_notebook, file_handler):
@@ -87,7 +102,12 @@ def add_segment_tab(sidebar_notebook, file_handler):
     ]
 
     for text, cmd in buttons:
-        ActionButton(tab.scrollable_frame, text=text, command=lambda c=cmd, t=text: [c(), file_handler.update_status(t)]).pack(pady=6, anchor="center")
+        ActionButton(
+            tab.scrollable_frame, 
+            text=text, 
+            command=lambda c=cmd, t=text: [c(), file_handler.update_status(t)]
+        ).pack(pady=6, fill='x')
+
 
 # ------------------- MAIN -------------------
 if __name__ == "__main__":
