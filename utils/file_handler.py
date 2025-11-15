@@ -5,114 +5,191 @@ import cv2
 from PIL import Image, ImageTk
 from PyQt5.QtWidgets import QApplication, QFileDialog
 
+
 class FileHandler:
     def __init__(self):
-        self.original_img = None        # OpenCV BGR image
-        self.processed_img = None       # OpenCV BGR or single-channel image
+        self.original_img = None        # BGR
+        self.processed_img = None       # BGR or grayscale
         self.img_path = None
+
         self.img_canvas1 = None
         self.img_canvas2 = None
+
         self.undo_stack = []
         self.redo_stack = []
 
+        # optional—UI can set this
+        self.metadata_label = None
+
+
+    # ----------------------------------------------------
+    #            LOAD IMAGE USING PyQt DIALOG
+    # ----------------------------------------------------
     def upload_image(self):
-        # Create minimal QApplication if not already existing
         app = QApplication.instance()
         if app is None:
             app = QApplication(sys.argv)
 
         file_path, _ = QFileDialog.getOpenFileName(
             None,
-            "Select image",
+            "Select Image",
             "",
-            "Image files (*.jpg *.jpeg *.png *.bmp *.tif *.tiff)"
+            "Image Files (*.jpg *.jpeg *.png *.bmp *.tif *.tiff)"
         )
 
-        if file_path:
-            img = cv2.imread(file_path)
-            if img is None:
-                print("Failed to load image.")
-                return
-            self.original_img = img
-            self.processed_img = img.copy()
-            self.img_path = file_path
-            self.undo_stack.clear()
-            self.redo_stack.clear()
-            self.display_image(self.original_img, self.img_canvas1)
-            self.display_image(self.processed_img, self.img_canvas2)
-            print("Loaded:", file_path)
+        if not file_path:
+            return
 
+        img = cv2.imread(file_path)
+        if img is None:
+            print("Error: failed to read image.")
+            return
+
+        self.original_img = img
+        self.processed_img = img.copy()
+        self.img_path = file_path
+
+        self.undo_stack.clear()
+        self.redo_stack.clear()
+
+        self.display_image(self.original_img, self.img_canvas1)
+        self.display_image(self.processed_img, self.img_canvas2)
+
+        # update metadata label if UI provided one
+        if self.metadata_label is not None:
+            try:
+                h, w = img.shape[:2]
+                ch = 1 if len(img.shape) == 2 else img.shape[2]
+                size_kb = os.path.getsize(file_path) / 1024
+                msg = (
+                    f"File: {os.path.basename(file_path)}\n"
+                    f"Resolution: {w} x {h}\n"
+                    f"Channels: {ch}\n"
+                    f"Size: {size_kb:.1f} KB"
+                )
+                # support both tk.Label and customtkinter.CTkLabel
+                try:
+                    self.metadata_label.configure(text=msg)
+                except:
+                    self.metadata_label.config(text=msg)
+            except:
+                pass
+
+        print("Loaded:", file_path)
+
+
+    # ----------------------------------------------------
+    #                 DELETE IMAGE
+    # ----------------------------------------------------
     def delete_image(self):
         self.original_img = None
         self.processed_img = None
         self.img_path = None
-        if self.img_canvas1:
-            self.img_canvas1.delete("all")
-        if self.img_canvas2:
-            self.img_canvas2.delete("all")
 
+        if self.img_canvas1:
+            try: self.img_canvas1.delete("all")
+            except: pass
+
+        if self.img_canvas2:
+            try: self.img_canvas2.delete("all")
+            except: pass
+
+
+    # ----------------------------------------------------
+    #            DISPLAY IMAGE ON Tkinter CANVAS
+    # ----------------------------------------------------
     def display_image(self, img, canvas):
         if img is None or canvas is None:
             return
-        # Ensure image is in BGR; if single channel convert to 3-channel for display
-        if len(img.shape) == 2:
-            img_rgb = cv2.cvtColor(img, cv2.COLOR_GRAY2RGB)
-        else:
-            img_rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
-        img_pil = Image.fromarray(img_rgb)
-        # Fit to canvas size
-        canvas_width = canvas.winfo_width() or int(canvas['width'])
-        canvas_height = canvas.winfo_height() or int(canvas['height'])
-        img_pil.thumbnail((canvas_width, canvas_height), Image.LANCZOS)
-        img_tk = ImageTk.PhotoImage(img_pil)
-        canvas.delete("all")
-        canvas.create_image(0, 0, anchor='nw', image=img_tk)
-        canvas.image = img_tk
 
+        # Convert BGR→RGB for Tkinter display
+        if len(img.shape) == 2:
+            rgb = cv2.cvtColor(img, cv2.COLOR_GRAY2RGB)
+        else:
+            rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
+
+        img_pil = Image.fromarray(rgb)
+
+        # Safe canvas dimensions (Mac sometimes returns 1 or 0)
+        try:
+            w = canvas.winfo_width()
+            h = canvas.winfo_height()
+            if w < 20: w = int(canvas["width"])
+            if h < 20: h = int(canvas["height"])
+        except:
+            w, h = 500, 500
+
+        img_pil.thumbnail((w, h), Image.LANCZOS)
+        img_tk = ImageTk.PhotoImage(img_pil)
+
+        try:
+            canvas.delete("all")
+            canvas.create_image(0, 0, anchor="nw", image=img_tk)
+            canvas.image = img_tk     # prevent garbage collection
+        except:
+            pass
+
+
+    # ----------------------------------------------------
+    #            SAVE IMAGE (PyQt dialog)
+    # ----------------------------------------------------
     def save_image(self):
         if self.processed_img is None:
             print("No image to save.")
             return
 
-        # Create minimal QApplication if not already existing
         app = QApplication.instance()
         if app is None:
             app = QApplication(sys.argv)
 
-        # Suggest results folder
         if not os.path.exists("results"):
             os.makedirs("results")
+
         default = os.path.join("results", "processed.jpg")
 
         file_path, _ = QFileDialog.getSaveFileName(
             None,
-            "Save Image",
+            "Save Processed Image",
             default,
-            "JPEG Image (*.jpg);;PNG Image (*.png);;BMP Image (*.bmp);;TIFF Image (*.tif *.tiff)"
+            "JPEG (*.jpg);;PNG (*.png);;BMP (*.bmp);;TIFF (*.tif *.tiff)"
         )
 
-        if file_path:
-            img_to_save = self.processed_img
-            # Convert BGR to RGB if needed
-            if len(img_to_save.shape) == 3 and img_to_save.shape[2] == 3:
-                img_to_save = cv2.cvtColor(img_to_save, cv2.COLOR_BGR2RGB) if False else img_to_save
-            cv2.imwrite(file_path, img_to_save)
-            print("Image saved to", file_path)
+        if not file_path:
+            return
 
+        img = self.processed_img
+
+        try:
+            # grayscale — write directly
+            if len(img.shape) == 2:
+                cv2.imwrite(file_path, img)
+            else:
+                # BGR is correct for cv2.imwrite → write directly
+                cv2.imwrite(file_path, img)
+
+            print("Saved:", file_path)
+        except Exception as e:
+            print("Save failed:", e)
+
+
+    # ----------------------------------------------------
+    #                   UNDO / REDO
+    # ----------------------------------------------------
     def save_undo_state(self):
         if self.processed_img is not None:
             self.undo_stack.append(self.processed_img.copy())
-            # clear redo when new action
             self.redo_stack.clear()
 
     def undo_action(self):
-        if self.undo_stack:
-            self.redo_stack.append(self.processed_img.copy())
-            self.processed_img = self.undo_stack.pop()
-            self.display_image(self.processed_img, self.img_canvas2)
+        if not self.undo_stack:
+            return
+        self.redo_stack.append(self.processed_img.copy())
+        self.processed_img = self.undo_stack.pop()
+        self.display_image(self.processed_img, self.img_canvas2)
 
     def redo_action(self):
-        if self.redo_stack:
-            self.undo_stack.append(self.processed_img.copy())
-            self.processed_img = self.redo_stack.pop()
-            self.display_image(self.processed_img, self.img_canvas2)
+        if not self.redo_stack:
+            return
+        self.undo_stack.append(self.processed_img.copy())
+        self.processed_img = self.redo_stack.pop()
+        self.display_image(self.processed_img, self.img_canvas2)

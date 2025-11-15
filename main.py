@@ -29,18 +29,40 @@ def add_basic_tab(sidebar, file_handler):
 def add_enhance_tab(sidebar, file_handler):
     tab = tk.Frame(sidebar)
     sidebar.add(tab, text="Enhance/Filters")
+
     # Noise reduction
-    ActionButton(tab, text="Gaussian Blur", command=lambda: noise_reduction.gaussian_blur(file_handler)).pack(pady=6)
-    ActionButton(tab, text="Median Filter", command=lambda: noise_reduction.median_filter(file_handler)).pack(pady=6)
-    ActionButton(tab, text="Average Filter", command=lambda: noise_reduction.average_filter(file_handler)).pack(pady=6)
-    # Edges&sharpen
-    ActionButton(tab, text="Sobel Edges", command=lambda: edge_detection.sobel_edges(file_handler)).pack(pady=6)
-    ActionButton(tab, text="Laplacian Edges", command=lambda: edge_detection.laplacian_edges(file_handler)).pack(pady=6)
-    ActionButton(tab, text="Canny Edges", command=lambda: edge_detection.canny_edges(file_handler)).pack(pady=6)
-    ActionButton(tab, text="Sharpen", command=lambda: edge_detection.sharpen(file_handler)).pack(pady=6)
-    # Histogram
-    ActionButton(tab, text="Histogram Equalization", command=lambda: histogram_and_transform.histogram_equalization(file_handler)).pack(pady=6)
-    ActionButton(tab, text="Save Histograms", command=lambda: histogram_and_transform.save_histograms(file_handler)).pack(pady=6)
+    ActionButton(tab, text="Gaussian Blur", 
+                 command=lambda: noise_reduction.gaussian_blur(file_handler)).pack(pady=6)
+    ActionButton(tab, text="Median Filter", 
+                 command=lambda: noise_reduction.median_filter(file_handler)).pack(pady=6)
+    ActionButton(tab, text="Average Filter", 
+                 command=lambda: noise_reduction.average_filter(file_handler)).pack(pady=6)
+
+    # Edges & sharpening
+    ActionButton(tab, text="Sobel Edges", 
+                 command=lambda: edge_detection.sobel_edges(file_handler)).pack(pady=6)
+    ActionButton(tab, text="Laplacian Edges", 
+                 command=lambda: edge_detection.laplacian_edges(file_handler)).pack(pady=6)
+    ActionButton(tab, text="Canny Edges", 
+                 command=lambda: edge_detection.canny_edges(file_handler)).pack(pady=6)
+    ActionButton(tab, text="Sharpen", 
+                 command=lambda: edge_detection.sharpen(file_handler)).pack(pady=6)
+
+    # Histogram operations
+    ActionButton(tab, text="Histogram Equalization",
+             command=lambda: histogram_and_transform.histogram_equalization(file_handler)).pack(pady=6)
+
+
+    # NEW BUTTON — Show Live Histogram Popup (PyQt Window)
+    #ActionButton(tab, text="Show Histogram", 
+                 #command=lambda: histogram_and_transform.show_histogram_window(file_handler)).pack(pady=6)
+    
+    ActionButton(tab, text="Show Histogram",
+             command=lambda: histogram_and_transform.show_histogram_pyqt(file_handler)).pack(pady=6)
+                 
+
+    ActionButton(tab, text="Save Histograms",
+             command=lambda: histogram_and_transform.save_histograms(file_handler)).pack(pady=6)
 
 def add_segment_tab(sidebar, file_handler):
     tab = tk.Frame(sidebar)
