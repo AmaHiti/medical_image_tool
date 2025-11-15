@@ -3,7 +3,7 @@ import cv2
 from utils.file_handler import FileHandler
 import os
 
-def gaussian_blur(file_handler: FileHandler, ksize=(5,5)):
+def gaussian_blur(file_handler: FileHandler, ksize=(5,5), update_overlay=False, overlay_frame=None):
     if file_handler.processed_img is None:
         return
     file_handler.save_undo_state()
@@ -13,8 +13,12 @@ def gaussian_blur(file_handler: FileHandler, ksize=(5,5)):
     if not os.path.exists("results"):
         os.makedirs("results")
     cv2.imwrite("results/gaussian_blur.jpg", blurred)
+    if update_overlay and overlay_frame:
+        from core import histogram_and_transform
+        histogram_and_transform.show_overlay_histogram_tk(overlay_frame, file_handler)
 
-def median_filter(file_handler: FileHandler, ksize=5):
+
+def median_filter(file_handler: FileHandler, ksize=5, update_overlay=False, overlay_frame=None):
     if file_handler.processed_img is None:
         return
     file_handler.save_undo_state()
@@ -22,8 +26,12 @@ def median_filter(file_handler: FileHandler, ksize=5):
     file_handler.processed_img = median
     file_handler.display_image(median, file_handler.img_canvas2)
     cv2.imwrite("results/median_blur.jpg", median)
+    if update_overlay and overlay_frame:
+        from core import histogram_and_transform
+        histogram_and_transform.show_overlay_histogram_tk(overlay_frame, file_handler)
 
-def average_filter(file_handler: FileHandler, ksize=(5,5)):
+
+def average_filter(file_handler: FileHandler, ksize=(5,5), update_overlay=False, overlay_frame=None):
     if file_handler.processed_img is None:
         return
     file_handler.save_undo_state()
@@ -31,3 +39,6 @@ def average_filter(file_handler: FileHandler, ksize=(5,5)):
     file_handler.processed_img = avg
     file_handler.display_image(avg, file_handler.img_canvas2)
     cv2.imwrite("results/average_blur.jpg", avg)
+    if update_overlay and overlay_frame:
+        from core import histogram_and_transform
+        histogram_and_transform.show_overlay_histogram_tk(overlay_frame, file_handler)

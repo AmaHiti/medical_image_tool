@@ -4,6 +4,7 @@ import customtkinter as ctk
 from utils.file_handler import FileHandler
 from core import basic_operations, histogram_and_transform
 from advanced import noise_reduction, edge_detection, morphology, segmentation
+import advanced.frequency_filters as fft
 from ui_components.main_ui import MainUI
 from ui_components.custom_buttons import ActionButton
 
@@ -29,6 +30,7 @@ def add_enhance_tab(sidebar, file_handler, hist_frame):
     ActionButton(tab, text="Enhance X-ray (CLAHE)", command=lambda: histogram_and_transform.apply_clahe(file_handler, update_overlay=True, overlay_frame=hist_frame)).pack(pady=6)
     ActionButton(tab, text="MRI Noise Reduction (Gaussian)", command=lambda: noise_reduction.gaussian_blur(file_handler, update_overlay=True, overlay_frame=hist_frame)).pack(pady=6)
     ActionButton(tab, text="MRI Noise Reduction (Median)", command=lambda: noise_reduction.median_filter(file_handler, update_overlay=True, overlay_frame=hist_frame)).pack(pady=6)
+    ActionButton(tab, text="Averaging Filter", command=lambda: noise_reduction.average_filter(file_handler, update_overlay=True, overlay_frame=hist_frame)).pack(pady=6)
     ActionButton(tab, text="Ultrasound Sharpen", command=lambda: edge_detection.sharpen(file_handler, update_overlay=True, overlay_frame=hist_frame)).pack(pady=6)
 
     # --- Generic Operations ---
@@ -40,10 +42,17 @@ def add_enhance_tab(sidebar, file_handler, hist_frame):
     ActionButton(tab, text="Laplacian Edges", command=lambda: edge_detection.laplacian_edges(file_handler)).pack(pady=6)
     ActionButton(tab, text="Canny Edges", command=lambda: edge_detection.canny_edges(file_handler)).pack(pady=6)
 
+    # --- FFT Filters ---
+    lbl_fft = tk.Label(tab, text="Frequency Domain Filters (FFT)", font=("Arial", 10, "bold"))
+    lbl_fft.pack(pady=(10,2))
+    ActionButton(tab, text="Ideal LPF", command=lambda: fft.ideal_low_pass(file_handler)).pack(pady=6)
+    ActionButton(tab, text="Ideal HPF", command=lambda: fft.ideal_high_pass(file_handler)).pack(pady=6)
+    ActionButton(tab, text="Gaussian LPF", command=lambda: fft.gaussian_low_pass(file_handler)).pack(pady=6)
+    ActionButton(tab, text="Gaussian HPF", command=lambda: fft.gaussian_high_pass(file_handler)).pack(pady=6)
+
     # --- Histogram Buttons ---
     lbl_hist = tk.Label(tab, text="Histogram Operations", font=("Arial", 10, "bold"))
     lbl_hist.pack(pady=(10,2))
-
     ActionButton(tab, text="Overlay Histogram", command=lambda: histogram_and_transform.show_overlay_histogram_tk(hist_frame, file_handler)).pack(pady=6)
     ActionButton(tab, text="Show Histogram (Popup)", command=lambda: histogram_and_transform.show_histogram_pyqt(file_handler)).pack(pady=6)
     ActionButton(tab, text="Save Histograms", command=lambda: histogram_and_transform.save_histograms(file_handler)).pack(pady=6)
