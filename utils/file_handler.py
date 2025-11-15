@@ -5,7 +5,6 @@ import cv2
 from PIL import Image, ImageTk
 from PyQt5.QtWidgets import QApplication, QFileDialog
 
-
 class FileHandler:
     def __init__(self):
         self.original_img = None        # BGR
@@ -18,9 +17,8 @@ class FileHandler:
         self.undo_stack = []
         self.redo_stack = []
 
-        # optional—UI can set this
+        # UI element for metadata display (tk.Label or CTkLabel)
         self.metadata_label = None
-
 
     # ----------------------------------------------------
     #            LOAD IMAGE USING PyQt DIALOG
@@ -55,28 +53,52 @@ class FileHandler:
         self.display_image(self.original_img, self.img_canvas1)
         self.display_image(self.processed_img, self.img_canvas2)
 
-        # update metadata label if UI provided one
-        if self.metadata_label is not None:
-            try:
-                h, w = img.shape[:2]
-                ch = 1 if len(img.shape) == 2 else img.shape[2]
-                size_kb = os.path.getsize(file_path) / 1024
-                msg = (
-                    f"File: {os.path.basename(file_path)}\n"
-                    f"Resolution: {w} x {h}\n"
-                    f"Channels: {ch}\n"
-                    f"Size: {size_kb:.1f} KB"
-                )
-                # support both tk.Label and customtkinter.CTkLabel
-                try:
-                    self.metadata_label.configure(text=msg)
-                except:
-                    self.metadata_label.config(text=msg)
-            except:
-                pass
+        self.update_metadata(file_path, img)
 
         print("Loaded:", file_path)
 
+    # ----------------------------------------------------
+    #           UPDATE METADATA PANEL
+    # ----------------------------------------------------
+    def update_metadata(self, file_path, img):
+        if self.metadata_label is None or img is None:
+            return
+
+        try:
+            h, w = img.shape[:2]
+            ch = 1 if len(img.shape) == 2 else img.shape[2]
+            size_kb = os.path.getsize(file_path) / 1024
+            
+            bits_per_channel = img.dtype.itemsize * 8
+
+
+            # Basic modality detection from filename (optional)
+            modality = "Unknown"
+            fname_lower = os.path.basename(file_path).lower()
+            if "xray" in fname_lower:
+                modality = "X-ray"
+            elif "mri" in fname_lower:
+                modality = "MRI"
+            elif "ct" in fname_lower:
+                modality = "CT"
+
+            msg = (
+                f"File: {os.path.basename(file_path)}\n"
+                f"Modality: {modality}\n"
+                f"Resolution: {w} x {h}\n"
+                f"Channels: {ch}\n"
+                f"Color depth: {bits_per_channel}-bit\n"
+                f"Size: {size_kb:.1f} KB"
+            )
+
+            # Works for both tk.Label and CTkLabel
+            try:
+                self.metadata_label.configure(text=msg)
+            except:
+                self.metadata_label.config(text=msg)
+
+        except Exception as e:
+            print("Metadata update failed:", e)
 
     # ----------------------------------------------------
     #                 DELETE IMAGE
@@ -94,6 +116,11 @@ class FileHandler:
             try: self.img_canvas2.delete("all")
             except: pass
 
+        if self.metadata_label:
+            try:
+                self.metadata_label.configure(text="No image loaded")
+            except:
+                self.metadata_label.config(text="No image loaded")
 
     # ----------------------------------------------------
     #            DISPLAY IMAGE ON Tkinter CANVAS
@@ -102,7 +129,7 @@ class FileHandler:
         if img is None or canvas is None:
             return
 
-        # Convert BGR→RGB for Tkinter display
+        # Convert BGR → RGB for Tkinter display
         if len(img.shape) == 2:
             rgb = cv2.cvtColor(img, cv2.COLOR_GRAY2RGB)
         else:
@@ -110,7 +137,7 @@ class FileHandler:
 
         img_pil = Image.fromarray(rgb)
 
-        # Safe canvas dimensions (Mac sometimes returns 1 or 0)
+        # Safe canvas dimensions (Mac sometimes returns 0)
         try:
             w = canvas.winfo_width()
             h = canvas.winfo_height()
@@ -125,10 +152,9 @@ class FileHandler:
         try:
             canvas.delete("all")
             canvas.create_image(0, 0, anchor="nw", image=img_tk)
-            canvas.image = img_tk     # prevent garbage collection
+            canvas.image = img_tk  # prevent garbage collection
         except:
             pass
-
 
     # ----------------------------------------------------
     #            SAVE IMAGE (PyQt dialog)
@@ -164,13 +190,11 @@ class FileHandler:
             if len(img.shape) == 2:
                 cv2.imwrite(file_path, img)
             else:
-                # BGR is correct for cv2.imwrite → write directly
                 cv2.imwrite(file_path, img)
 
             print("Saved:", file_path)
         except Exception as e:
             print("Save failed:", e)
-
 
     # ----------------------------------------------------
     #                   UNDO / REDO
@@ -186,6 +210,7 @@ class FileHandler:
         self.redo_stack.append(self.processed_img.copy())
         self.processed_img = self.undo_stack.pop()
         self.display_image(self.processed_img, self.img_canvas2)
+        self.update_metadata(self.img_path, self.processed_img)
 
     def redo_action(self):
         if not self.redo_stack:
@@ -193,3 +218,4 @@ class FileHandler:
         self.undo_stack.append(self.processed_img.copy())
         self.processed_img = self.redo_stack.pop()
         self.display_image(self.processed_img, self.img_canvas2)
+        self.update_metadata(self.img_path, self.processed_img)
